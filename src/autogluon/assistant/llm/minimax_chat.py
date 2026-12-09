@@ -29,7 +29,8 @@ MINIMAX_APIS = ("openai", "anthropic")
 DEFAULT_MINIMAX_API = "openai"
 
 # Current direct text choices. Explicit saved/custom model IDs remain usable.
-MINIMAX_MODELS = ["MiniMax-M3.1-Flash", "MiniMax-M3"]
+_ADAPTIVE_ONLY_MODELS = ("MiniMax-M3.1-Flash", "MiniMax-M4")
+MINIMAX_MODELS = [*_ADAPTIVE_ONLY_MODELS, "MiniMax-M3"]
 DEFAULT_MINIMAX_MODEL = "MiniMax-M3.1-Flash"
 
 
@@ -41,7 +42,7 @@ def _minimax_request_payload(payload: Dict[str, Any], api: str) -> Dict[str, Any
     if model not in MINIMAX_MODELS:
         return payload
 
-    if model == "MiniMax-M3.1-Flash":
+    if model in _ADAPTIVE_ONLY_MODELS:
         if api == "openai":
             effort = extra.pop("reasoning_effort", payload.get("reasoning_effort", "max"))
             payload["reasoning_effort"] = effort if effort in ("low", "medium", "high", "xhigh", "max") else "max"

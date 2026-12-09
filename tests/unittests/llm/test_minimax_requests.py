@@ -20,7 +20,8 @@ from autogluon.assistant.llm.llm_factory import ChatLLMFactory  # noqa: E402
 from autogluon.assistant.llm.minimax_chat import MINIMAX_REGIONAL_ENDPOINTS, get_minimax_models  # noqa: E402
 
 FLASH = "MiniMax-M3.1-Flash"
-CASES = [
+M4 = "MiniMax-M4"
+ADAPTIVE_CASES = [
     "default",
     "low",
     "medium",
@@ -31,6 +32,8 @@ CASES = [
     "runtime",
     "nested",
     "unrelated",
+]
+OTHER_CASES = [
     "m3-default",
     "m3-enabled",
     "m3-disabled",
@@ -89,10 +92,14 @@ def _response(request, body, api):
 @pytest.mark.parametrize("api", ["openai", "anthropic"])
 @pytest.mark.parametrize("region", ["global_en", "cn_zh"])
 @pytest.mark.parametrize("method", ["invoke", "stream", "ainvoke", "astream"])
-@pytest.mark.parametrize("case", CASES)
-async def test_factory_sdk_request_capture(monkeypatch, api, region, method, case):
+@pytest.mark.parametrize(
+    ("model_name", "case"),
+    [(model, case) for model in (FLASH, M4) for case in ADAPTIVE_CASES]
+    + [(FLASH, case) for case in OTHER_CASES],
+)
+async def test_factory_sdk_request_capture(monkeypatch, api, region, method, model_name, case):
     monkeypatch.setenv("MINIMAX_API_KEY", "test")
-    config = {"provider": "minimax", "model": FLASH, "api": api, "region": region, "max_tokens": 4096}
+    config = {"provider": "minimax", "model": model_name, "api": api, "region": region, "max_tokens": 4096}
     options = {}
     expected_effort = "max"
     if case in ("low", "medium", "high", "xhigh", "max", "none"):
@@ -158,7 +165,7 @@ async def test_factory_sdk_request_capture(monkeypatch, api, region, method, cas
     assert len(captured) == 1
     body = captured[0]
     assert body["model"] == config["model"]
-    if config["model"] == FLASH:
+    if config["model"] in (FLASH, M4):
         assert body["thinking"] == {"type": "adaptive"}
         actual_effort = body["reasoning_effort"] if api == "openai" else body["output_config"]["effort"]
         assert actual_effort == expected_effort
@@ -175,10 +182,10 @@ async def test_factory_sdk_request_capture(monkeypatch, api, region, method, cas
 
 def test_current_catalog_and_yaml_defaults():
     for region in MINIMAX_REGIONAL_ENDPOINTS:
-        assert get_minimax_models(region) == [FLASH, "MiniMax-M3"]
+        assert get_minimax_models(region) == [FLASH, M4, "MiniMax-M3"]
     choices = get_minimax_models()
     choices.append("mutated")
-    assert get_minimax_models() == [FLASH, "MiniMax-M3"]
+    assert get_minimax_models() == [FLASH, M4, "MiniMax-M3"]
     with pytest.raises(ValueError, match="Invalid MiniMax region"):
         get_minimax_models("unknown")
     root = Path(__file__).resolve().parents[3]

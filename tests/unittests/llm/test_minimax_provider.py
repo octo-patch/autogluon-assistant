@@ -28,4 +28,4 @@ def test_minimax_models_include_current_releases():
     from autogluon.assistant.llm.minimax_chat import DEFAULT_MINIMAX_MODEL, MINIMAX_MODELS
 
     assert DEFAULT_MINIMAX_MODEL == "MiniMax-M3.1-Flash"
-    assert MINIMAX_MODELS == ["MiniMax-M3.1-Flash", "MiniMax-M3"]
+    assert MINIMAX_MODELS == ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]
